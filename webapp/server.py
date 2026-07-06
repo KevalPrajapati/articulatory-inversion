@@ -47,10 +47,13 @@ def audio_to_payload(audio_bytes, suffix=".bin", transcript=""):
         if transcript.strip():
             try:
                 from mouthgen.align import align
+                from mouthgen.canonical import canonical_poses
                 al = align(path, transcript, fps)
                 payload["sentence"] = transcript.strip()
                 payload["words"] = al["words"]
                 payload["phon"] = al["phon"]
+                # canonical "target" articulation of the same words (phoneme-driven)
+                payload["goal"] = canonical_poses(al["phon"], n)
             except Exception as e:
                 traceback.print_exc()
                 payload["align_error"] = str(e)

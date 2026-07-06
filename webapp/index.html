@@ -12,7 +12,14 @@
       display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px 40px}
  h1{font-size:17px;font-weight:600;margin:0;text-align:center;opacity:.9}
  .sub{font-size:12.5px;opacity:.6;margin:-8px 0 4px;text-align:center;max-width:440px}
- canvas{background:var(--bg);border:1px solid #ddd1bd;border-radius:12px;max-width:92vw}
+ canvas{background:var(--bg);border:1px solid #ddd1bd;border-radius:12px;max-width:100%}
+ .stage{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+ .col{display:flex;flex-direction:column;align-items:center;gap:6px}
+ .col .cap{font-size:12.5px;font-weight:600;letter-spacing:.3px}
+ .col .cap small{font-weight:400;opacity:.6}
+ .col.you .cap{color:var(--ink)}
+ .col.goal .cap{color:var(--accent)}
+ .col.goal.hidden{display:none}
  .panel{width:480px;max-width:92vw;display:flex;flex-direction:column;gap:12px}
  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
  button{background:var(--panel);color:var(--ink);border:1px solid var(--edge);
@@ -66,7 +73,16 @@ inversion and animates the tongue, jaw and lips, synced to your audio.</div>
 </div>
 
 <div id="caption"></div>
-<canvas id="c" width="480" height="600"></canvas>
+<div class="stage">
+ <div class="col you">
+  <div class="cap">You <small>— from your audio</small></div>
+  <canvas id="c" width="420" height="540"></canvas>
+ </div>
+ <div class="col goal hidden" id="goalCol">
+  <div class="cap">Target <small>— canonical pronunciation</small></div>
+  <canvas id="cg" width="420" height="540"></canvas>
+ </div>
+</div>
 <div id="phon"><span class="ipa"></span><span class="arp"></span><span class="feat"></span></div>
 
 <div class="panel hidden" id="controls">
@@ -87,7 +103,9 @@ inversion and animates the tongue, jaw and lips, synced to your audio.</div>
 <script>
 // ============================ canvas renderer ==============================
 // (port of perfect_mouth.draw / generation_player.html — extended lip model)
-const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const cv=document.getElementById('c'), cvg=document.getElementById('cg');
+const ctxYou=cv.getContext('2d'), ctxGoal=cvg.getContext('2d');
+let ctx=ctxYou;   // active drawing context (swapped per canvas)
 const WX0=10,WX1=100,WY0=4,WY1=116, PAD=28;
 const S=Math.min((cv.width-2*PAD)/(WX1-WX0),(cv.height-2*PAD)/(WY1-WY0));
 const offX=(cv.width-(WX1-WX0)*S)/2, offY=(cv.height-(WY1-WY0)*S)/2;
@@ -136,12 +154,14 @@ function draw(p){
  dot([ulx+0.5,uly+0.5],2.4,LIP,INK);
  dot([llx+0.5,lly-0.5],2.6,LIP,INK);
 }
-// neutral rest pose so the canvas isn't blank before first generation
+function drawTo(context,p){ ctx=context; draw(p); }
+// neutral rest pose so the canvases aren't blank before first generation
 const REST={jaw:.30,tipx:71,tipy:49,dors:49,body:47,blade:47,ul_dy:0,ll_dy:0,ul_dx:0,ll_dx:0};
-draw(REST);
+drawTo(ctxYou,REST); drawTo(ctxGoal,REST);
 
 // ============================ app state ====================================
-let POSES=[REST], FR=49.7, N=1, WORDS=[], PHON=[];
+let POSES=[REST], GOAL=[], FR=49.7, N=1, WORDS=[], PHON=[];
+const goalCol=document.getElementById('goalCol');
 const au=document.getElementById('au'), scrub=document.getElementById('scrub'),
       playBtn=document.getElementById('play'), timeEl=document.getElementById('time'),
       controls=document.getElementById('controls'), statusEl=document.getElementById('status');
@@ -185,7 +205,9 @@ function caption(frame){
 function frameAt(t){ return Math.max(0,Math.min(N-1, Math.round(t*FR))); }
 function render(){
  const f=frameAt(au.currentTime||0);
- draw(POSES[f]); scrub.value=f; caption(f);
+ drawTo(ctxYou, POSES[f]);
+ if(GOAL.length) drawTo(ctxGoal, GOAL[f]);
+ scrub.value=f; caption(f);
  timeEl.textContent=`${(au.currentTime||0).toFixed(2)}s · f${f}/${N-1}`;
 }
 function tick(){ if(!rafOn) return; render(); if(!au.paused) requestAnimationFrame(tick); else rafOn=false; }
@@ -222,7 +244,8 @@ async function generate(blob, ext, objUrl){
   const data=await r.json();
   if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
   POSES=data.poses; FR=data.fr; N=data.n;
-  WORDS=data.words||[]; PHON=data.phon||[];
+  WORDS=data.words||[]; PHON=data.phon||[]; GOAL=data.goal||[];
+  goalCol.classList.toggle('hidden', GOAL.length===0);
   setCaptionWords();
   scrub.max=N-1; scrub.value=0;
   au.src=objUrl; au.playbackRate=speed; au.currentTime=0;
