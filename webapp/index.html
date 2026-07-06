@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SPARC — talking mouth from your voice</title>
+<style>
+ :root{--bg:#f4efe6;--ink:#4a3b34;--accent:#c25f6d;--panel:#ece3d3;--edge:#d8cbb8}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--ink);
+      font:14px/1.45 system-ui,-apple-system,sans-serif;
+      display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px 40px}
+ h1{font-size:17px;font-weight:600;margin:0;text-align:center;opacity:.9}
+ .sub{font-size:12.5px;opacity:.6;margin:-8px 0 4px;text-align:center;max-width:440px}
+ canvas{background:var(--bg);border:1px solid #ddd1bd;border-radius:12px;max-width:92vw}
+ .panel{width:480px;max-width:92vw;display:flex;flex-direction:column;gap:12px}
+ .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+ button{background:var(--panel);color:var(--ink);border:1px solid var(--edge);
+        border-radius:8px;padding:9px 15px;cursor:pointer;font-size:14px;font-weight:500}
+ button:hover:not(:disabled){background:#e2d7c4}
+ button:disabled{opacity:.4;cursor:default}
+ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+ button.rec{border-color:var(--accent);color:var(--accent)}
+ button.rec.recording{background:var(--accent);color:#fff;animation:pulse 1s infinite}
+ @keyframes pulse{50%{opacity:.6}}
+ input[type=range]{width:100%;accent-color:var(--accent)}
+ .time{font-variant-numeric:tabular-nums;opacity:.7;min-width:120px;text-align:center}
+ .lbl{opacity:.55;font-size:12px;margin-right:2px}
+ #status{font-size:12.5px;opacity:.7;min-height:18px;text-align:center}
+ #status.err{color:#b23b3b;opacity:1}
+ .hidden{display:none}
+ label.file{display:inline-block}
+ label.file input{display:none}
+ .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--edge);
+       border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;
+       vertical-align:-2px;margin-right:6px}
+ @keyframes spin{to{transform:rotate(360deg)}}
+ textarea{width:100%;resize:vertical;min-height:38px;font:inherit;color:var(--ink);
+          background:#fbf7ef;border:1px solid var(--edge);border-radius:8px;padding:8px 10px}
+ /* karaoke caption + phoneme HUD */
+ #caption{font-size:17px;font-weight:600;text-align:center;max-width:470px;
+          line-height:1.5;letter-spacing:.2px;min-height:26px}
+ #caption .w{opacity:.35;transition:opacity .08s,color .08s;padding:0 1px}
+ #caption .w.on{opacity:1;color:var(--accent)}
+ #phon{display:flex;align-items:baseline;gap:12px;justify-content:center;
+       min-height:44px;font-variant-numeric:tabular-nums}
+ #phon .ipa{font-size:30px;font-weight:700;color:var(--accent);min-width:52px;text-align:center}
+ #phon .arp{font-size:13px;opacity:.6;font-family:ui-monospace,Menlo,monospace}
+ #phon .feat{font-size:12.5px;opacity:.75;text-align:left;max-width:250px}
+ #phon .gest{font-weight:600;color:var(--ink);opacity:.9}
+</style>
+</head>
+<body>
+<h1>Talking midsagittal mouth — from your voice</h1>
+<div class="sub">Record or upload a short clip of speech. It runs SPARC acoustic-to-articulatory
+inversion and animates the tongue, jaw and lips, synced to your audio.</div>
+
+<div class="panel">
+ <textarea id="transcript" placeholder="Optional: type what is said, to light up the karaoke caption + phoneme HUD (leave blank for just the mouth)."></textarea>
+ <div class="row">
+  <button id="rec" class="rec">● Record</button>
+  <label class="file"><button id="pick" type="button">Upload audio</button>
+   <input id="file" type="file" accept="audio/*"/></label>
+ </div>
+ <div id="status">Ready.</div>
+</div>
+
+<div id="caption"></div>
+<canvas id="c" width="480" height="600"></canvas>
+<div id="phon"><span class="ipa"></span><span class="arp"></span><span class="feat"></span></div>
+
+<div class="panel hidden" id="controls">
+ <input id="scrub" type="range" min="0" max="0" value="0" step="1"/>
+ <div class="row">
+  <button id="play">▶ Play</button>
+  <button id="step-" title="prev frame">⟨</button>
+  <button id="step+" title="next frame">⟩</button>
+  <span class="lbl">speed</span>
+  <button class="spd" data-s="0.25">0.25×</button>
+  <button class="spd" data-s="0.5">0.5×</button>
+  <button class="spd on" data-s="1">1×</button>
+  <span id="time" class="time"></span>
+ </div>
+</div>
+<audio id="au" class="hidden"></audio>
+
+<script>
+// ============================ canvas renderer ==============================
+// (port of perfect_mouth.draw / generation_player.html — extended lip model)
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const WX0=10,WX1=100,WY0=4,WY1=116, PAD=28;
+const S=Math.min((cv.width-2*PAD)/(WX1-WX0),(cv.height-2*PAD)/(WY1-WY0));
+const offX=(cv.width-(WX1-WX0)*S)/2, offY=(cv.height-(WY1-WY0)*S)/2;
+const X=x=>offX+(x-WX0)*S, Y=y=>cv.height-offY-(y-WY0)*S;
+const BG="#f4efe6",INK="#4a3b34",SKIN="#f7e9d8",TONGUE="#e08894",
+      TONGUE_E="#c25f6d",TEETH="#ffffff",LIP="#d07a7d";
+function catmull(cps,seg=26,closed=false){
+ let c;
+ if(closed) c=[cps[cps.length-1],...cps,cps[0],cps[1]];
+ else c=[[2*cps[0][0]-cps[1][0],2*cps[0][1]-cps[1][1]],...cps,
+         [2*cps[cps.length-1][0]-cps[cps.length-2][0],2*cps[cps.length-1][1]-cps[cps.length-2][1]]];
+ const out=[];
+ for(let i=1;i<c.length-2;i++){const p0=c[i-1],p1=c[i],p2=c[i+1],p3=c[i+2];
+  for(let k=0;k<seg;k++){const t=k/seg,t2=t*t,t3=t2*t;out.push([
+   0.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
+   0.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]);}}
+ if(!closed) out.push(c[c.length-2]);
+ return out;
+}
+function path(pts){ctx.beginPath();pts.forEach((p,i)=>{const x=X(p[0]),y=Y(p[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});}
+function poly(pts,fill,edge,lw){path(pts);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(edge){ctx.strokeStyle=edge;ctx.lineWidth=lw*S/5;ctx.lineJoin='round';ctx.stroke();}}
+function line(pts,col,lw){path(pts);ctx.strokeStyle=col;ctx.lineWidth=lw*S/5;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();}
+function dot(p,r,fill,edge){ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),r*S/5,0,7);ctx.fillStyle=fill;ctx.fill();if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1*S/5;ctx.stroke();}}
+const ROOF=[[38,50],[40,57],[45,63],[54,66],[62,64],[68,60],[71,57]];
+const PHARYNX=[[38,50],[38,40],[40,30],[43,22]];
+const RIDGE=[71,57], UP_TEETH=[[72,56],[73,49]], UP_LIP=[85,55];
+function draw(p){
+ ctx.clearRect(0,0,cv.width,cv.height);
+ const jd=15*p.jaw;
+ const ulx=UP_LIP[0]+(p.ul_dx||0), uly=UP_LIP[1]+(p.ul_dy||0);
+ const llx=UP_LIP[0]-0.5+(p.ll_dx||0), lly=(UP_LIP[1]-6)+(p.ll_dy||0);
+ const head=[[50,112],[66,108],[74,98],[77,86],[77,76],[92,66],[86,62],[82,59],
+   [ulx,uly+1.5],[ulx+1,uly-0.5],[llx+1,lly-0.5],[llx,lly-2.0],
+   [80,30-jd],[70,22-jd],[57,20-jd],[48,24],[45,10],[30,10],[16,40],[17,74],[30,100]];
+ poly(catmull(head,20,true),SKIN,INK,2.5);
+ const root=[40,40-jd*0.4];
+ const surf=catmull([root,[45,p.dors-5],[50,p.dors],[58,p.body],[65,p.blade],[p.tipx,p.tipy]],30);
+ const floor=32-jd*0.5;
+ const under=catmull([[p.tipx,p.tipy-1.5],[p.tipx-3,floor+3],[55,floor],[46,floor+1],[40,floor+4],root],22);
+ poly(surf.concat(under),TONGUE,TONGUE_E,2);
+ line(catmull(ROOF,26),INK,2.2);
+ line(catmull(PHARYNX,16),INK,2.2);
+ dot(RIDGE,3.5,INK,null);
+ line(UP_TEETH,TEETH,5);
+ line([[72.5,lly+7],[73,lly+2]],TEETH,5);
+ dot([ulx+0.5,uly+0.5],2.4,LIP,INK);
+ dot([llx+0.5,lly-0.5],2.6,LIP,INK);
+}
+// neutral rest pose so the canvas isn't blank before first generation
+const REST={jaw:.30,tipx:71,tipy:49,dors:49,body:47,blade:47,ul_dy:0,ll_dy:0,ul_dx:0,ll_dx:0};
+draw(REST);
+
+// ============================ app state ====================================
+let POSES=[REST], FR=49.7, N=1, WORDS=[], PHON=[];
+const au=document.getElementById('au'), scrub=document.getElementById('scrub'),
+      playBtn=document.getElementById('play'), timeEl=document.getElementById('time'),
+      controls=document.getElementById('controls'), statusEl=document.getElementById('status');
+const capEl=document.getElementById('caption');
+const ipaEl=document.querySelector('#phon .ipa'), arpEl=document.querySelector('#phon .arp'),
+      featEl=document.querySelector('#phon .feat');
+let wEls=[], speed=1, rafOn=false;
+
+// short gesture label from articulatory features (port of generation_player.html)
+function gesture(p){
+ const m=p.manner, pl=p.place;
+ if(m==='stop'&&pl.includes('bilabial')) return 'lips seal (bilabial)';
+ if(m==='nasal'&&pl.includes('bilabial')) return 'lips seal (nasal)';
+ if(m==='fricative'&&pl.includes('sibilant')) return 'tongue-tip groove (sibilant)';
+ if(m==='fricative'&&pl.includes('labiodental')) return 'lip-to-teeth';
+ if(m==='stop'&&pl.includes('alveolar')) return 'tongue tip → ridge';
+ if(m==='nasal'&&pl.includes('alveolar')) return 'tongue tip → ridge (nasal)';
+ if(pl.includes('velar')) return 'tongue dorsum → soft palate';
+ if(m==='approximant'&&pl.includes('retroflex')) return 'tongue bunched (rhotic)';
+ if(m==='approximant'&&pl.includes('lateral')) return 'tongue-tip lateral';
+ if(m==='approximant') return 'glide';
+ if(m==='diphthong'||m==='vowel') return 'vowel — jaw/tongue shape';
+ return m;
+}
+function setCaptionWords(){
+ capEl.innerHTML = WORDS.map(w=>`<span class="w">${w.w}</span>`).join(' ');
+ wEls=[...capEl.querySelectorAll('.w')];
+}
+function caption(frame){
+ if(!WORDS.length){ return; }
+ let wi=-1;
+ for(let k=0;k<WORDS.length;k++){ if(frame>=WORDS[k].f0 && frame<=WORDS[k].f1){wi=k;break;} }
+ wEls.forEach((el,k)=>el.classList.toggle('on', k===wi));
+ let p=null;
+ for(let k=0;k<PHON.length;k++){ if(PHON[k].frame<=frame) p=PHON[k]; else break; }
+ if(p){ ipaEl.textContent=p.ipa; arpEl.textContent=p.arpabet;
+   featEl.innerHTML=`<span class="gest">${gesture(p)}</span><br>${p.place} · ${p.voicing}`; }
+ else { ipaEl.textContent=''; arpEl.textContent=''; featEl.textContent=''; }
+}
+
+function frameAt(t){ return Math.max(0,Math.min(N-1, Math.round(t*FR))); }
+function render(){
+ const f=frameAt(au.currentTime||0);
+ draw(POSES[f]); scrub.value=f; caption(f);
+ timeEl.textContent=`${(au.currentTime||0).toFixed(2)}s · f${f}/${N-1}`;
+}
+function tick(){ if(!rafOn) return; render(); if(!au.paused) requestAnimationFrame(tick); else rafOn=false; }
+function startTick(){ if(!rafOn){ rafOn=true; requestAnimationFrame(tick); } }
+
+au.addEventListener('play', ()=>{ playBtn.textContent='⏸ Pause'; playBtn.classList.add('on'); startTick(); });
+au.addEventListener('pause',()=>{ playBtn.textContent='▶ Play'; playBtn.classList.remove('on'); render(); });
+au.addEventListener('ended',()=>{ playBtn.textContent='▶ Play'; playBtn.classList.remove('on'); });
+au.addEventListener('timeupdate', render);
+playBtn.onclick=()=>{ if(au.paused) au.play(); else au.pause(); };
+scrub.oninput=()=>{ au.pause(); au.currentTime=(+scrub.value)/FR; render(); };
+document.getElementById('step+').onclick=()=>{ au.pause(); au.currentTime=Math.min(N-1,frameAt(au.currentTime)+1)/FR; render(); };
+document.getElementById('step-').onclick=()=>{ au.pause(); au.currentTime=Math.max(0,frameAt(au.currentTime)-1)/FR; render(); };
+document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{
+ speed=+b.dataset.s; au.playbackRate=speed;
+ document.querySelectorAll('.spd').forEach(x=>x.classList.remove('on')); b.classList.add('on'); });
+window.addEventListener('keydown',e=>{
+ if(controls.classList.contains('hidden')) return;
+ if(e.code==='Space'){e.preventDefault(); playBtn.onclick();}
+ else if(e.code==='ArrowRight'){document.getElementById('step+').onclick();}
+ else if(e.code==='ArrowLeft'){document.getElementById('step-').onclick();}});
+
+// ============================ generate =====================================
+function setStatus(msg, kind){ statusEl.textContent=msg; statusEl.className=kind||''; }
+
+async function generate(blob, ext, objUrl){
+ const transcript=document.getElementById('transcript').value.trim();
+ const q = transcript ? ('?t='+encodeURIComponent(transcript)) : '';
+ const msg = transcript ? 'inverting audio + aligning transcript…' : 'inverting audio → articulators…';
+ setStatus('', ''); statusEl.innerHTML='<span class="spin"></span>'+msg;
+ try{
+  const r=await fetch('/generate'+q,{method:'POST',
+    headers:{'Content-Type':'application/octet-stream','X-Audio-Ext':ext}, body:blob});
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
+  POSES=data.poses; FR=data.fr; N=data.n;
+  WORDS=data.words||[]; PHON=data.phon||[];
+  setCaptionWords();
+  scrub.max=N-1; scrub.value=0;
+  au.src=objUrl; au.playbackRate=speed; au.currentTime=0;
+  controls.classList.remove('hidden');
+  render();
+  let note=`${N} frames · ${data.duration}s · ${FR} Hz — press play.`;
+  if(transcript && !WORDS.length) note+=' (caption unavailable'+(data.align_error?': '+data.align_error:'')+')';
+  setStatus(note,'');
+  au.play().catch(()=>{}); // autoplay after user gesture
+ }catch(err){ setStatus('Error: '+err.message,'err'); }
+}
+
+// ---- upload ----
+document.getElementById('pick').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=e=>{
+ const f=e.target.files[0]; if(!f) return;
+ const ext=(f.name.split('.').pop()||'wav').toLowerCase();
+ generate(f, ext, URL.createObjectURL(f));
+};
+
+// ---- record (MediaRecorder) ----
+const recBtn=document.getElementById('rec');
+let mediaRec=null, chunks=[];
+recBtn.onclick=async ()=>{
+ if(mediaRec && mediaRec.state==='recording'){ mediaRec.stop(); return; }
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];
+  const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'';
+  mediaRec=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+  mediaRec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  mediaRec.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   recBtn.classList.remove('recording'); recBtn.textContent='● Record';
+   const type=mediaRec.mimeType||'audio/webm';
+   const ext=type.includes('ogg')?'ogg':(type.includes('mp4')?'mp4':'webm');
+   const blob=new Blob(chunks,{type});
+   generate(blob, ext, URL.createObjectURL(blob));
+  };
+  mediaRec.start();
+  recBtn.classList.add('recording'); recBtn.textContent='■ Stop';
+  setStatus('Recording… click Stop when done.','');
+ }catch(err){ setStatus('Mic error: '+err.message,'err'); }
+};
+</script>
+</body>
+</html>

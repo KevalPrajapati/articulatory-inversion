@@ -1,0 +1,462 @@
+[
+ {
+  "t": 0.121,
+  "frame": 6,
+  "ipa": "aɪ",
+  "arpabet": "AY",
+  "word": "i",
+  "manner": "diphthong",
+  "place": "low→high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.161,
+  "frame": 8,
+  "ipa": "d",
+  "arpabet": "D",
+  "word": "dont",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.181,
+  "frame": 9,
+  "ipa": "oʊ",
+  "arpabet": "OW",
+  "word": "dont",
+  "manner": "diphthong",
+  "place": "mid→high back rnd",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.221,
+  "frame": 11,
+  "ipa": "n",
+  "arpabet": "N",
+  "word": "dont",
+  "manner": "nasal",
+  "place": "alveolar",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.262,
+  "frame": 13,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "dont",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 0.322,
+  "frame": 16,
+  "ipa": "d",
+  "arpabet": "D",
+  "word": "drink",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.362,
+  "frame": 18,
+  "ipa": "ɹ",
+  "arpabet": "R",
+  "word": "drink",
+  "manner": "approximant",
+  "place": "postalveolar/retroflex",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.382,
+  "frame": 19,
+  "ipa": "ɪ",
+  "arpabet": "IH",
+  "word": "drink",
+  "manner": "vowel",
+  "place": "near-high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.422,
+  "frame": 21,
+  "ipa": "ŋ",
+  "arpabet": "NG",
+  "word": "drink",
+  "manner": "nasal",
+  "place": "velar",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.483,
+  "frame": 24,
+  "ipa": "k",
+  "arpabet": "K",
+  "word": "drink",
+  "manner": "stop",
+  "place": "velar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 0.523,
+  "frame": 26,
+  "ipa": "ɪ",
+  "arpabet": "IH",
+  "word": "it",
+  "manner": "vowel",
+  "place": "near-high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.563,
+  "frame": 28,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "it",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 0.604,
+  "frame": 30,
+  "ipa": "m",
+  "arpabet": "M",
+  "word": "myself",
+  "manner": "nasal",
+  "place": "bilabial",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.684,
+  "frame": 34,
+  "ipa": "aɪ",
+  "arpabet": "AY",
+  "word": "myself",
+  "manner": "diphthong",
+  "place": "low→high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.785,
+  "frame": 39,
+  "ipa": "s",
+  "arpabet": "S",
+  "word": "myself",
+  "manner": "fricative",
+  "place": "alveolar (sibilant)",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 0.885,
+  "frame": 44,
+  "ipa": "ɛ",
+  "arpabet": "EH",
+  "word": "myself",
+  "manner": "vowel",
+  "place": "mid front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 0.966,
+  "frame": 48,
+  "ipa": "l",
+  "arpabet": "L",
+  "word": "myself",
+  "manner": "approximant",
+  "place": "alveolar lateral",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.026,
+  "frame": 51,
+  "ipa": "f",
+  "arpabet": "F",
+  "word": "myself",
+  "manner": "fricative",
+  "place": "labiodental",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 1.147,
+  "frame": 57,
+  "ipa": "b",
+  "arpabet": "B",
+  "word": "but",
+  "manner": "stop",
+  "place": "bilabial",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.187,
+  "frame": 59,
+  "ipa": "ʌ",
+  "arpabet": "AH",
+  "word": "but",
+  "manner": "vowel",
+  "place": "mid central (schwa/wedge)",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.227,
+  "frame": 61,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "but",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 1.328,
+  "frame": 66,
+  "ipa": "aɪ",
+  "arpabet": "AY",
+  "word": "i",
+  "manner": "diphthong",
+  "place": "low→high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.388,
+  "frame": 69,
+  "ipa": "l",
+  "arpabet": "L",
+  "word": "like",
+  "manner": "approximant",
+  "place": "alveolar lateral",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.469,
+  "frame": 73,
+  "ipa": "aɪ",
+  "arpabet": "AY",
+  "word": "like",
+  "manner": "diphthong",
+  "place": "low→high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.529,
+  "frame": 76,
+  "ipa": "k",
+  "arpabet": "K",
+  "word": "like",
+  "manner": "stop",
+  "place": "velar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 1.609,
+  "frame": 80,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "to",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 1.63,
+  "frame": 81,
+  "ipa": "u",
+  "arpabet": "UW",
+  "word": "to",
+  "manner": "vowel",
+  "place": "high back rnd",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.75,
+  "frame": 87,
+  "ipa": "s",
+  "arpabet": "S",
+  "word": "see",
+  "manner": "fricative",
+  "place": "alveolar (sibilant)",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 1.831,
+  "frame": 91,
+  "ipa": "iː",
+  "arpabet": "IY",
+  "word": "see",
+  "manner": "vowel",
+  "place": "high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.911,
+  "frame": 95,
+  "ipa": "ɪ",
+  "arpabet": "IH",
+  "word": "it",
+  "manner": "vowel",
+  "place": "near-high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 1.972,
+  "frame": 98,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "it",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 2.032,
+  "frame": 101,
+  "ipa": "b",
+  "arpabet": "B",
+  "word": "behave",
+  "manner": "stop",
+  "place": "bilabial",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.072,
+  "frame": 103,
+  "ipa": "ɪ",
+  "arpabet": "IH",
+  "word": "behave",
+  "manner": "vowel",
+  "place": "near-high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.153,
+  "frame": 107,
+  "ipa": "h",
+  "arpabet": "HH",
+  "word": "behave",
+  "manner": "fricative",
+  "place": "glottal",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 2.253,
+  "frame": 112,
+  "ipa": "eɪ",
+  "arpabet": "EY",
+  "word": "behave",
+  "manner": "diphthong",
+  "place": "mid→high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.394,
+  "frame": 119,
+  "ipa": "v",
+  "arpabet": "V",
+  "word": "behave",
+  "manner": "fricative",
+  "place": "labiodental",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.475,
+  "frame": 123,
+  "ipa": "w",
+  "arpabet": "W",
+  "word": "when",
+  "manner": "approximant",
+  "place": "labiovelar glide",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.535,
+  "frame": 126,
+  "ipa": "ɛ",
+  "arpabet": "EH",
+  "word": "when",
+  "manner": "vowel",
+  "place": "mid front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.555,
+  "frame": 127,
+  "ipa": "n",
+  "arpabet": "N",
+  "word": "when",
+  "manner": "nasal",
+  "place": "alveolar",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.615,
+  "frame": 130,
+  "ipa": "ɪ",
+  "arpabet": "IH",
+  "word": "its",
+  "manner": "vowel",
+  "place": "near-high front",
+  "voicing": "voiced"
+ },
+ {
+  "t": 2.676,
+  "frame": 133,
+  "ipa": "t",
+  "arpabet": "T",
+  "word": "its",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 2.736,
+  "frame": 136,
+  "ipa": "s",
+  "arpabet": "S",
+  "word": "its",
+  "manner": "fricative",
+  "place": "alveolar (sibilant)",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 2.817,
+  "frame": 140,
+  "ipa": "p",
+  "arpabet": "P",
+  "word": "poured",
+  "manner": "stop",
+  "place": "bilabial",
+  "voicing": "voiceless"
+ },
+ {
+  "t": 2.937,
+  "frame": 146,
+  "ipa": "ɔ",
+  "arpabet": "AO",
+  "word": "poured",
+  "manner": "vowel",
+  "place": "low-mid back rnd",
+  "voicing": "voiced"
+ },
+ {
+  "t": 3.078,
+  "frame": 153,
+  "ipa": "ɹ",
+  "arpabet": "R",
+  "word": "poured",
+  "manner": "approximant",
+  "place": "postalveolar/retroflex",
+  "voicing": "voiced"
+ },
+ {
+  "t": 3.138,
+  "frame": 156,
+  "ipa": "d",
+  "arpabet": "D",
+  "word": "poured",
+  "manner": "stop",
+  "place": "alveolar",
+  "voicing": "voiced"
+ }
+]

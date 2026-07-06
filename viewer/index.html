@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Articulatory Mouth Viewer — tea</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0a0d12;
+  color: #c8d0db;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  overflow: hidden;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+}
+
+#overlay {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  pointer-events: none;
+}
+
+#overlay h1 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: #4d6a8a;
+}
+
+#overlay p {
+  font-size: 10px;
+  color: #2d3d50;
+  margin-top: 3px;
+}
+
+#legend {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: #4d6a8a;
+  letter-spacing: 0.05em;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+#controls {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 14px 24px 18px;
+  background: rgba(10,13,18,0.90);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #131c28;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#playBtn {
+  background: #1a3a5c;
+  color: #7ab3e0;
+  border: 1px solid #2a5480;
+  padding: 5px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  letter-spacing: 0.06em;
+  transition: background 0.15s;
+  min-width: 72px;
+}
+
+#playBtn:hover { background: #1e4570; }
+
+#scrubber {
+  flex: 1;
+  height: 3px;
+  accent-color: #2a6db8;
+  cursor: pointer;
+}
+
+#timeDisplay {
+  font-size: 11px;
+  color: #4d6a8a;
+  min-width: 42px;
+  text-align: right;
+}
+
+#frameDisplay {
+  font-size: 10px;
+  color: #2d3d50;
+  min-width: 52px;
+}
+
+#speedSel {
+  background: #0f1820;
+  color: #4d6a8a;
+  border: 1px solid #1e2d3d;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#hint {
+  font-size: 9px;
+  color: #1e2d3d;
+  white-space: nowrap;
+}
+
+#status {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(520px, calc(100vw - 40px));
+  padding: 18px 20px;
+  border: 1px solid #26384e;
+  background: rgba(10, 13, 18, 0.92);
+  color: #8fa8c4;
+  font-size: 12px;
+  line-height: 1.55;
+  display: none;
+  z-index: 5;
+}
+
+#status strong {
+  display: block;
+  color: #d4c090;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+#status code {
+  color: #c26040;
+}
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="status"></div>
+
+<div id="overlay">
+  <h1>Articulatory Mouth Viewer</h1>
+  <p>tea utterance &middot; EMA inversion &middot; sagittal cross-section</p>
+</div>
+
+<div id="legend">
+  <div class="legend-item">
+    <div class="swatch" style="background:#c26040"></div>
+    Tongue
+  </div>
+  <div class="legend-item">
+    <div class="swatch" style="background:#d4c090"></div>
+    Palate &amp; teeth
+  </div>
+  <div class="legend-item">
+    <div class="swatch" style="background:#b07880"></div>
+    Lips
+  </div>
+  <div class="legend-item">
+    <div class="swatch" style="background:#607898"></div>
+    Jaw
+  </div>
+</div>
+
+<div id="controls">
+  <button id="playBtn">&#9654; Play</button>
+  <input type="range" id="scrubber" min="0" max="0" step="1" value="0">
+  <span id="timeDisplay">0.00 s</span>
+  <span id="frameDisplay">frame 0 / 63</span>
+  <select id="speedSel">
+    <option value="0.2">0.2×</option>
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="2">2×</option>
+  </select>
+  <span id="hint">drag to orbit &middot; scroll to zoom</span>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─── EMA channel layout ──────────────────────────────────────────────────────
+// index  channel
+//  0,1   tongue_dorsum  x,y
+//  2,3   tongue_body    x,y
+//  4,5   tongue_tip     x,y
+//  6,7   lower_incisor  x,y
+//  8,9   upper_lip      x,y
+// 10,11  lower_lip      x,y
+//
+// EMA convention: x = posterior(-) → anterior(+)
+//                 y = inferior(-)  → superior(+)
+// Scene mapping:  EMA.x → scene.z  (front = +z)
+//                 EMA.y → scene.y  (up    = +y)
+
+const S = 32; // scale: EMA units → scene units
+
+function toScene(ex, ey, lateralX = 0) {
+  return new THREE.Vector3(lateralX, ey * S, ex * S);
+}
+
+function showStatus(title, body) {
+  const status = document.getElementById('status');
+  status.innerHTML = `<strong>${title}</strong>${body}`;
+  status.style.display = 'block';
+}
+
+// ─── Load data ───────────────────────────────────────────────────────────────
+async function loadEmaData() {
+  if (location.protocol === 'file:') {
+    showStatus(
+      'Open this viewer through a local server',
+      'Browsers block <code>fetch("ema_data.json")</code> from <code>file://</code>. Run <code>python3 serve_viewer.py</code>, then open <code>http://127.0.0.1:8765</code>.'
+    );
+    throw new Error('Cannot fetch ema_data.json from file:// origin.');
+  }
+
+  const response = await fetch('ema_data.json', { cache: 'no-store' });
+  if (!response.ok) {
+    showStatus('Could not load EMA data', `Request failed with HTTP ${response.status}.`);
+    throw new Error(`Failed to load ema_data.json: ${response.status}`);
+  }
+  return response.json();
+}
+
+const EMA = await loadEmaData();
+const TOTAL_FRAMES = EMA.length; // 64
+const FRAME_RATE = 50; // Hz — SPARC output rate
+const FRAME_DT = 1 / FRAME_RATE; // seconds per frame
+document.getElementById('scrubber').max = String(TOTAL_FRAMES - 1);
+
+// ─── Renderer ────────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+// ─── Scene ───────────────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0d12);
+scene.fog = new THREE.FogExp2(0x0a0d12, 0.0025);
+
+// ─── Camera ──────────────────────────────────────────────────────────────────
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 2000);
+camera.position.set(110, 25, 80);
+camera.lookAt(0, 30, -10);
+
+// ─── Orbit Controls ──────────────────────────────────────────────────────────
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 30, -10);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 60;
+controls.maxDistance = 400;
+controls.update();
+
+// ─── Lighting ────────────────────────────────────────────────────────────────
+const ambient = new THREE.AmbientLight(0x1a2535, 2.8);
+scene.add(ambient);
+
+const keyLight = new THREE.DirectionalLight(0xdde8f8, 2.2);
+keyLight.position.set(80, 120, 60);
+keyLight.castShadow = true;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x3a5580, 1.0);
+rimLight.position.set(-80, 40, -40);
+scene.add(rimLight);
+
+const fillLight = new THREE.PointLight(0xff9966, 0.5, 200);
+fillLight.position.set(0, 10, 50);
+scene.add(fillLight);
+
+// ─── Materials ───────────────────────────────────────────────────────────────
+const matTongue = new THREE.MeshStandardMaterial({
+  color: 0xc26040,
+  roughness: 0.65,
+  metalness: 0.0,
+  side: THREE.DoubleSide,
+});
+
+const matPalate = new THREE.MeshStandardMaterial({
+  color: 0xd4c090,
+  roughness: 0.55,
+  metalness: 0.05,
+});
+
+const matTeeth = new THREE.MeshStandardMaterial({
+  color: 0xe8e0cc,
+  roughness: 0.3,
+  metalness: 0.05,
+});
+
+const matJaw = new THREE.MeshStandardMaterial({
+  color: 0x607898,
+  roughness: 0.6,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.82,
+});
+
+const matLip = new THREE.MeshStandardMaterial({
+  color: 0xb07880,
+  roughness: 0.55,
+  metalness: 0.0,
+});
+
+const matCutaway = new THREE.MeshStandardMaterial({
+  color: 0x0e161f,
+  roughness: 1.0,
+  metalness: 0.0,
+  side: THREE.BackSide,
+});
+
+// ─── Fixed anatomy ────────────────────────────────────────────────────────────
+
+// Palate: a curved surface in the sagittal plane, given thickness in X
+// Points in EMA coords [anterior-x, superior-y]:
+const PALATE_EMA = [
+  [ 0.55,  0.30],  // upper incisor tip
+  [ 0.30,  0.90],  // alveolar ridge
+  [ 0.00,  1.80],  // post-alveolar / hard palate front
+  [-0.40,  2.40],  // hard palate peak
+  [-0.90,  2.50],  // hard palate mid
+  [-1.40,  2.40],  // hard palate back
+  [-1.90,  2.10],  // velum start
+  [-2.30,  1.70],  // soft palate
+];
+
+function buildPalate() {
+  const points = PALATE_EMA.map(([ex, ey]) => toScene(ex, ey));
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, 40, 4.5, 8, false);
+  const mesh = new THREE.Mesh(geo, matPalate);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// Upper teeth: two flat boxes near the incisors
+function buildUpperTeeth() {
+  const group = new THREE.Group();
+  const geo = new THREE.BoxGeometry(6, 14, 5);
+  [-5, 5].forEach(lx => {
+    const m = new THREE.Mesh(geo, matTeeth);
+    m.position.set(lx, toScene(0.55, 0.18).y, toScene(0.55, 0).z);
+    group.add(m);
+  });
+  return group;
+}
+
+// Lower teeth: two flat boxes, parented to jaw group
+function buildLowerTeeth() {
+  const group = new THREE.Group();
+  const geo = new THREE.BoxGeometry(6, 12, 5);
+  [-5, 5].forEach(lx => {
+    const m = new THREE.Mesh(geo, matTeeth);
+    m.position.set(lx, 6, toScene(0.50, 0).z);  // offset upward from jaw top
+    group.add(m);
+  });
+  return group;
+}
+
+// Jaw: a curved slab that follows lower_incisor y
+function buildJaw() {
+  const group = new THREE.Group();
+  // Main jaw body
+  const pts = [
+    toScene( 0.55, -0.10),
+    toScene( 0.20, -0.35),
+    toScene(-0.20, -0.50),
+    toScene(-0.80, -0.55),
+    toScene(-1.40, -0.45),
+    toScene(-1.90, -0.20),
+  ].map(p => p.clone());
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.TubeGeometry(curve, 30, 7, 8, false);
+  const mesh = new THREE.Mesh(geo, matJaw);
+  mesh.castShadow = true;
+  group.add(mesh);
+  group.add(buildLowerTeeth());
+  return group;
+}
+
+// Lips: two soft ellipsoid blobs
+function buildLip(isUpper) {
+  const geo = new THREE.SphereGeometry(1, 16, 10);
+  geo.scale(9, 5, 6);
+  const mesh = new THREE.Mesh(geo, matLip);
+  return mesh;
+}
+
+// Tongue root anchor (fixed)
+const TONGUE_ROOT = toScene(-2.2, -0.15);
+
+// Build tongue mesh: a tube along CatmullRom spline tip→body→dorsum→root
+let tongueMesh = null;
+let tongueGeo = null;
+
+function buildTongueMesh() {
+  const geo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, -10),
+      new THREE.Vector3(0, 0, -30),
+      TONGUE_ROOT.clone(),
+    ]),
+    24, 10, 10, false
+  );
+  const mesh = new THREE.Mesh(geo, matTongue);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// ─── Build scene objects ──────────────────────────────────────────────────────
+const palate = buildPalate();
+scene.add(palate);
+
+const upperTeeth = buildUpperTeeth();
+scene.add(upperTeeth);
+
+const jawGroup = buildJaw();
+scene.add(jawGroup);
+
+const upperLip = buildLip(true);
+scene.add(upperLip);
+
+const lowerLip = buildLip(false);
+scene.add(lowerLip);
+
+tongueMesh = buildTongueMesh();
+scene.add(tongueMesh);
+
+// Subtle mid-sagittal reference plane (semi-transparent)
+{
+  const geo = new THREE.PlaneGeometry(300, 200);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x1a2535,
+    transparent: true,
+    opacity: 0.12,
+    side: THREE.DoubleSide,
+  });
+  const plane = new THREE.Mesh(geo, mat);
+  plane.rotation.y = Math.PI / 2;
+  plane.position.set(0, 40, -20);
+  scene.add(plane);
+}
+
+// Grid floor for depth cue
+{
+  const grid = new THREE.GridHelper(300, 30, 0x1a2535, 0x131c28);
+  grid.position.y = -30;
+  scene.add(grid);
+}
+
+// ─── Frame update ─────────────────────────────────────────────────────────────
+let currentFrame = 0;
+
+function updateFrame(frame) {
+  const d = EMA[frame];
+
+  // Tongue: tip[4,5], body[2,3], dorsum[0,1]
+  const tip    = toScene(d[4], d[5]);
+  const body   = toScene(d[2], d[3]);
+  const dorsum = toScene(d[0], d[1]);
+  const root   = TONGUE_ROOT.clone();
+
+  // Rebuild tongue geometry along spline
+  const curve = new THREE.CatmullRomCurve3([tip, body, dorsum, root], false, 'catmullrom', 0.5);
+
+  if (tongueGeo) tongueGeo.dispose();
+  tongueGeo = new THREE.TubeGeometry(curve, 28, 10, 10, false);
+  tongueMesh.geometry = tongueGeo;
+
+  // Jaw: lower_incisor y[7] drives vertical displacement
+  // Reference jaw at a "neutral" y position; offset by incisor motion
+  const jawBaseline = toScene(0, -0.35).y;
+  const incY = d[7] * S;
+  jawGroup.position.y = incY - jawBaseline;
+
+  // Upper lip: channels [8,9]
+  const ulPos = toScene(d[8], d[9]);
+  upperLip.position.set(0, ulPos.y, ulPos.z + 6);
+
+  // Lower lip: channels [10,11]
+  const llPos = toScene(d[10], d[11]);
+  lowerLip.position.set(0, llPos.y, llPos.z + 6);
+}
+
+// ─── Playback state ──────────────────────────────────────────────────────────
+let playing = false;
+let playTime = 0;    // seconds into utterance
+let lastTS = null;   // requestAnimationFrame timestamp
+
+const scrubber     = document.getElementById('scrubber');
+const playBtn      = document.getElementById('playBtn');
+const timeDisplay  = document.getElementById('timeDisplay');
+const frameDisplay = document.getElementById('frameDisplay');
+const speedSel     = document.getElementById('speedSel');
+
+function setFrame(f) {
+  currentFrame = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(f)));
+  playTime = currentFrame * FRAME_DT;
+  scrubber.value = currentFrame;
+  timeDisplay.textContent = playTime.toFixed(2) + ' s';
+  frameDisplay.textContent = `frame ${currentFrame} / ${TOTAL_FRAMES - 1}`;
+  updateFrame(currentFrame);
+}
+
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
+  if (playing && currentFrame >= TOTAL_FRAMES - 1) setFrame(0);
+  lastTS = null;
+});
+
+scrubber.addEventListener('input', () => {
+  setFrame(parseInt(scrubber.value, 10));
+});
+
+// Initialize at frame 0
+setFrame(0);
+
+// ─── Render loop ─────────────────────────────────────────────────────────────
+function animate(ts) {
+  requestAnimationFrame(animate);
+
+  if (playing) {
+    if (lastTS !== null) {
+      const speed = parseFloat(speedSel.value);
+      playTime += ((ts - lastTS) / 1000) * speed;
+      const targetFrame = Math.round(playTime / FRAME_DT);
+      if (targetFrame >= TOTAL_FRAMES) {
+        setFrame(TOTAL_FRAMES - 1);
+        playing = false;
+        playBtn.textContent = '▶ Play';
+      } else {
+        setFrame(targetFrame);
+      }
+    }
+    lastTS = ts;
+  } else {
+    lastTS = null;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// ─── Resize ──────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
