@@ -22,7 +22,7 @@ From the repo root, with the project venv active (repo root must be importable):
 
 ```bash
 source venv/bin/activate
-PYTHONPATH=/Users/keval/aai python sparc-web-demo/generate_data.py
+PYTHONPATH="$(git rev-parse --show-toplevel)" python sparc-web-demo/generate_data.py
 ```
 
 Writes, per clip, into `data/<clip>/`:

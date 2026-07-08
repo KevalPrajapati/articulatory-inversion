@@ -12,7 +12,7 @@ The default demo model is `en`. The wrapper skips synthesis-only SPARC component
 
 ## Validation (measured against MOCHA-TIMIT ground truth)
 
-`validate.py` compares predicted EMA against the real measured sensors in
+`experiments/01_inversion_poc/validate.py` compares predicted EMA against the real measured sensors in
 `samples/mocha_fsew0_001.ema` (MOCHA-TIMIT, EST binary, 500 Hz), using per-channel
 Pearson correlation (invariant to the normalization mismatch between MOCHA and
 SPARC space). Note this is **cross-corpus**: SPARC's `en` model is Haskins-trained
@@ -39,18 +39,14 @@ Key findings:
 Single 2-second utterance, so the estimate is noisy; validate on more clips for a
 stable number.
 
-The local sanity check completed successfully:
-
-```bash
-python run_demo.py samples/tea.wav --out-dir outputs --model en --device cpu
-```
+The local sanity check completed successfully. This was the original PoC run
+(`experiments/01_inversion_poc/run_demo.py`); the same audio now goes through
+`python -m mouthgen.pipeline samples/tea.wav out.gif`.
 
 Run output:
 
 - Audio duration: 1.29s
 - EMA shape: `(64, 12)`
-- EMA array: `outputs/tea_ema.npy`
-- Trajectory plot: `outputs/tea_trajectories.png`
-- Mid-sagittal animation: `outputs/tea_midsagittal.gif`
+- Trajectory plot + mid-sagittal animation for `tea` in `outputs/tea/`
 
 The trajectory plot has smooth, non-flat curves with visible movement during the spoken region. The animation is a qualitative sanity-check artifact, not a physical-millimeter rendering.

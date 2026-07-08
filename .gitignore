@@ -6,3 +6,12 @@ __pycache__/
 SpeechDrivenTongueAnimation/
 # scratch
 *.log
+
+# local tooling, not part of the research
+blender_mcp_addon.py
+.mcp.json
+
+# packaging build artifacts
+*.egg-info/
+build/
+dist/
