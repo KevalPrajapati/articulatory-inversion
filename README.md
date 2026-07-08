@@ -5,13 +5,21 @@ inversion**: recovering what the mouth is physically doing — tongue, jaw, lips
 from nothing but the audio of speech, and rendering it as an animated
 midsagittal (side-view) mouth.
 
-| model prediction (from audio) | synthetic canonical target |
-|---|---|
-| ![model](outputs/a_perfect_education/model/midsagittal.gif) | ![synthetic](outputs/a_perfect_education/synthetic/midsagittal.gif) |
+![pipeline output for "education", with caption + time cursor](outputs/education_captioned.gif)
+
+*One line — `mouthgen samples/education.wav out.gif --caption "education"` —
+turns a `.wav` into the animated mouth above (tongue, jaw, lips), with a time
+cursor and caption.*
 
 The long-term itch: if you can see the difference between *your* articulation
 and a canonical target articulation for the same utterance, you have a
-pronunciation-feedback tool that shows *what to move*, not just "wrong."
+pronunciation-feedback tool that shows *what to move*, not just "wrong." Here
+the model's prediction from real audio sits beside a synthesized canonical
+target for the same word:
+
+| model prediction (from audio) | synthetic canonical target |
+|---|---|
+| ![model](outputs/a_perfect_education/model/midsagittal.gif) | ![synthetic](outputs/a_perfect_education/synthetic/midsagittal.gif) |
 
 ## Current state
 
@@ -21,7 +29,13 @@ The exploration has stabilized into two usable pieces:
   trajectories (SPARC inversion) → pose parameters (per-channel gain +
   smoothing) → animated GIF. Three separable stages; see its README.
 - **[`webapp/`](webapp/)** — record or upload audio in the browser, get the
-  animated mouth back, synced to playback.
+  animated mouth back, synced to playback. Dependency-free (Python stdlib HTTP +
+  `mouthgen`); an optional transcript lights up a karaoke caption and a
+  per-phoneme articulatory-feature HUD.
+
+  ![webapp: record or upload speech, watch the midsagittal mouth](docs/media/webapp.png)
+
+  Run it with `python -m webapp.server` and open `http://127.0.0.1:8000`.
 
 New to articulatory data? **[`docs/ema-background.md`](docs/ema-background.md)**
 explains what EMA is and what each of the 12 channels means before you read the
