@@ -33,9 +33,12 @@ The exploration has stabilized into two usable pieces:
   `mouthgen`); an optional transcript lights up a karaoke caption and a
   per-phoneme articulatory-feature HUD.
 
-  ![webapp: record or upload speech, watch the midsagittal mouth](docs/media/webapp.png)
+  ![webapp: "You" vs "Target" mouths side by side for "education", with the dʒ phoneme HUD lit up](docs/media/webapp.png)
 
-  Run it with `python -m webapp.server` and open `http://127.0.0.1:8000`.
+  *Your articulation (left) beside the canonical target (right) for the same
+  word, with a per-phoneme articulatory-feature readout — here the `dʒ` in
+  "education". Run it with `python -m webapp.server` and open
+  `http://127.0.0.1:8000`.*
 
 New to articulatory data? **[`docs/ema-background.md`](docs/ema-background.md)**
 explains what EMA is and what each of the 12 channels means before you read the
