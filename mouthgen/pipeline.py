@@ -18,7 +18,6 @@ from .io_utils import EMA_NAMES, save_ema, save_poses
 
 def generate(audio_path, out_gif, caption="", smooth=True, k=None, sigma=None,
              save_intermediates=False):
-    from . import postprocess as pp
     kw = {}
     if k is not None:
         kw["k"] = k

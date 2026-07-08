@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mouthgen"
+version = "0.1.0"
+description = "Audio -> articulatory EMA (SPARC inversion) -> animated midsagittal mouth"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Keval Prajapati" }]
+keywords = [
+    "speech",
+    "articulatory-inversion",
+    "ema",
+    "phonetics",
+    "pronunciation",
+    "sparc",
+]
+
+# Core pipeline: audio -> EMA -> poses -> GIF. Exact pins live in
+# requirements.lock; these are the loose runtime floors.
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "librosa>=0.10",
+    "soundfile>=0.12",
+    "speech-articulatory-coding>=0.1.0",
+]
+
+[project.optional-dependencies]
+# Forced alignment for the karaoke caption + phoneme HUD (mouthgen.align).
+# Not needed to animate the mouth — the pipeline runs without it.
+align = [
+    "torchaudio>=2.1",
+    "cmudict>=1.0",
+]
+
+[project.scripts]
+mouthgen = "mouthgen.pipeline:_cli"
+
+[tool.setuptools]
+packages = ["mouthgen", "webapp"]
+
+[tool.setuptools.package-data]
+webapp = ["index.html"]
